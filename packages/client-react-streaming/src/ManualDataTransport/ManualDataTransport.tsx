@@ -96,6 +96,8 @@ const buildManualDataTransportSSRImpl = ({
     );
   };
 
+const hookRehydrationCache: RehydrationCache = {};
+
 const buildManualDataTransportBrowserImpl = ({
   reviveFromStream = revive,
 }: ManualDataTransportOptions): DataTransportProviderImplementation<HydrationContextOptions> =>
@@ -104,13 +106,10 @@ const buildManualDataTransportBrowserImpl = ({
     onQueryEvent,
     rerunSimulatedQueries,
   }) {
-    const hookRehydrationCache = useRef<RehydrationCache>(
-      (window[ApolloHookRehydrationCache] ??= {})
-    );
     registerDataTransport({
       onQueryEvent: onQueryEvent!,
       onRehydrate(rehydrate) {
-        Object.assign(hookRehydrationCache.current, rehydrate);
+        Object.assign(hookRehydrationCache, rehydrate);
       },
       revive: reviveFromStream,
     });
@@ -130,7 +129,7 @@ const buildManualDataTransportBrowserImpl = ({
 
     const useStaticValueRef = useCallback(function useStaticValueRef<T>(v: T) {
       const id = useId();
-      const store = hookRehydrationCache.current;
+      const store = hookRehydrationCache;
       const dataRef = useRef(UNINITIALIZED as T);
       if (dataRef.current === UNINITIALIZED) {
         if (store && id in store) {
